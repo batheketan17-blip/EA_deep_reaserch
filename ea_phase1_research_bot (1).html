@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estate Autopilots — Phase 1 Research Bot</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+  :root {
+    --gold:#fbc701;--midnight:#021f2d;--ml:#062f42;--mm:#0a3a52;
+    --white:#fff;--muted:#7a9aaa;--border:rgba(251,199,1,0.12);--bs:rgba(255,255,255,0.07);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--midnight);color:var(--white);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+  /* HEADER */
+  .hdr{padding:15px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(2,31,45,.97);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;}
+  .logo{display:flex;align-items:center;gap:9px;}
+  .logo-icon{background:var(--gold);width:33px;height:33px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;color:var(--midnight);}
+  .logo-text{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;line-height:1.1;}
+  .logo-text span{display:block;font-size:10px;font-weight:400;color:var(--muted);font-family:'DM Sans',sans-serif;}
+  .hdr-r{display:flex;align-items:center;gap:9px;}
+  .badge{background:rgba(251,199,1,.1);border:1px solid rgba(251,199,1,.25);color:var(--gold);font-size:10px;font-weight:600;padding:4px 10px;border-radius:20px;letter-spacing:.4px;}
+  .prog-txt{font-size:11px;color:var(--muted);}
+  .prog-bar{height:2px;background:rgba(255,255,255,.05);}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--gold),#ffd84a);transition:width .6s cubic-bezier(.4,0,.2,1);width:0%;}
+  /* MAIN */
+  .main{flex:1;display:flex;flex-direction:column;max-width:760px;width:100%;margin:0 auto;padding:0 18px;}
+  /* WELCOME */
+  .welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 18px;gap:22px;}
+  .welcome.hidden{display:none;}
+  .w-icon{width:66px;height:66px;background:linear-gradient(135deg,var(--gold),#ffd84a);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 16px 44px rgba(251,199,1,.18);}
+  .welcome h1{font-family:'Syne',sans-serif;font-size:clamp(22px,5vw,34px);font-weight:800;line-height:1.2;}
+  .welcome h1 span{color:var(--gold);}
+  .welcome p{color:var(--muted);font-size:14px;line-height:1.75;max-width:440px;}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:2px;}
+  .chip{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 12px;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;}
+  .chip-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);}
+  .start-btn{background:var(--gold);color:var(--midnight);border:none;padding:14px 36px;border-radius:11px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 8px 26px rgba(251,199,1,.22);}
+  .start-btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(251,199,1,.32);}
+  /* CHAT */
+  .chat{flex:1;display:flex;flex-direction:column;padding:18px 0 0;}
+  .chat.hidden{display:none;}
+  .msgs{flex:1;display:flex;flex-direction:column;gap:13px;padding-bottom:14px;}
+  .sec-div{display:flex;align-items:center;gap:9px;padding:16px 0 4px;}
+  .sec-line{flex:1;height:1px;background:var(--border);}
+  .sec-lbl{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:var(--gold);letter-spacing:1.8px;text-transform:uppercase;white-space:nowrap;}
+  .bot-msg{display:flex;gap:9px;animation:fadeUp .3s ease;}
+  .bot-av{width:29px;height:29px;background:var(--gold);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:10px;font-weight:800;color:var(--midnight);flex-shrink:0;margin-top:2px;}
+  .bot-bub{background:var(--ml);border:1px solid var(--border);border-radius:4px 13px 13px 13px;padding:12px 15px;font-size:13px;line-height:1.65;color:#cce0ea;max-width:88%;}
+  .bot-bub strong{color:var(--gold);font-weight:600;}
+  .tip-box{margin-top:9px;padding:8px 11px;background:rgba(251,199,1,.05);border-left:2px solid rgba(251,199,1,.4);border-radius:0 5px 5px 0;font-size:11px;color:var(--muted);line-height:1.5;}
+  .qrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .qr{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#adc8d8;padding:5px 12px;border-radius:16px;font-size:12px;cursor:pointer;transition:all .18s;font-family:'DM Sans',sans-serif;}
+  .qr:hover{background:rgba(251,199,1,.1);border-color:rgba(251,199,1,.3);color:var(--gold);}
+  .qr:disabled{opacity:.35;cursor:default;}
+  .user-msg{display:flex;justify-content:flex-end;animation:fadeUp .3s ease;}
+  .user-bub{background:var(--gold);color:var(--midnight);border-radius:13px 4px 13px 13px;padding:10px 15px;font-size:13px;line-height:1.5;max-width:78%;font-weight:500;white-space:pre-wrap;}
+  /* INPUT */
+  .inp-area{position:sticky;bottom:0;background:linear-gradient(to top,var(--midnight) 75%,transparent);padding:12px 0 20px;}
+  .inp-area.hidden{display:none;}
+  .inp-row{display:flex;gap:7px;align-items:flex-end;background:var(--ml);border:1px solid var(--border);border-radius:12px;padding:8px 8px 8px 14px;transition:border-color .2s;}
+  .inp-row:focus-within{border-color:rgba(251,199,1,.35);}
+  #userInput{flex:1;background:transparent;border:none;color:var(--white);font-family:'DM Sans',sans-serif;font-size:13px;line-height:1.5;resize:none;outline:none;min-height:22px;max-height:120px;overflow-y:auto;}
+  #userInput::placeholder{color:var(--muted);}
+  .send-btn{width:34px;height:34px;background:var(--gold);border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .18s;}
+  .send-btn:hover{background:#ffd84a;transform:scale(1.05);}
+  .send-btn:disabled{background:rgba(251,199,1,.22);cursor:not-allowed;transform:none;}
+  .inp-hint{text-align:center;font-size:10px;color:rgba(122,154,170,.55);margin-top:6px;}
+  /* TYPING */
+  .typing-dots{display:flex;gap:4px;padding:12px 15px;background:var(--ml);border:1px solid var(--border);border-radius:4px 13px 13px 13px;}
+  .typing-dots span{width:5px;height:5px;background:var(--muted);border-radius:50%;animation:bounce 1.1s infinite;}
+  .typing-dots span:nth-child(2){animation-delay:.18s;}
+  .typing-dots span:nth-child(3){animation-delay:.36s;}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.4;}30%{transform:translateY(-5px);opacity:1;}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  /* REPORT */
+  .report{padding:26px 0 56px;animation:fadeUp .4s ease;}
+  .report.hidden{display:none;}
+  .rep-top{text-align:center;padding:32px 18px 24px;}
+  .rep-check{width:58px;height:58px;background:linear-gradient(135deg,#22c55e,#16a34a);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 16px;box-shadow:0 10px 32px rgba(34,197,94,.18);}
+  .rep-top h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:5px;}
+  .rep-top p{color:var(--muted);font-size:13px;}
+  .rep-actions{display:flex;gap:7px;justify-content:center;margin:16px 0 24px;flex-wrap:wrap;}
+  .btn-g{background:var(--gold);color:var(--midnight);border:none;padding:10px 22px;border-radius:9px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:6px;}
+  .btn-g:hover{transform:translateY(-1px);box-shadow:0 7px 20px rgba(251,199,1,.22);}
+  .btn-o{background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.18);padding:10px 22px;border-radius:9px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:6px;}
+  .btn-o:hover{border-color:rgba(255,255,255,.35);}
+  .ai-box{background:rgba(251,199,1,.04);border:1px solid rgba(251,199,1,.15);border-radius:10px;padding:18px 20px;margin-bottom:16px;}
+  .ai-lbl{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:var(--gold);letter-spacing:1.6px;text-transform:uppercase;margin-bottom:12px;}
+  .ai-txt{font-size:13px;color:#cce0ea;line-height:1.75;white-space:pre-wrap;}
+  .rep-body{background:var(--ml);border:1px solid var(--border);border-radius:13px;overflow:hidden;}
+  .rep-sec{padding:20px 24px;border-bottom:1px solid var(--border);}
+  .rep-sec:last-child{border-bottom:none;}
+  .rep-sec-t{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:var(--gold);letter-spacing:1.6px;text-transform:uppercase;margin-bottom:14px;}
+  .rep-field{margin-bottom:12px;}
+  .rep-field:last-child{margin-bottom:0;}
+  .rep-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px;font-weight:500;}
+  .rep-val{font-size:13px;color:#cce0ea;line-height:1.65;white-space:pre-wrap;}
+  .gen-wrap{text-align:center;padding:32px 18px;display:none;}
+  .gen-wrap.show{display:block;}
+  .spinner{width:36px;height:36px;border:3px solid rgba(251,199,1,.12);border-top-color:var(--gold);border-radius:50%;animation:spin .75s linear infinite;margin:0 auto 12px;}
+  .gen-wrap p{color:var(--muted);font-size:13px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  /* MODAL */
+  .overlay{position:fixed;inset:0;background:rgba(2,31,45,.88);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .overlay.show{opacity:1;pointer-events:all;}
+  .modal{background:var(--ml);border:1px solid var(--border);border-radius:15px;padding:26px;max-width:400px;width:100%;transform:translateY(10px);transition:transform .2s;}
+  .overlay.show .modal{transform:translateY(0);}
+  .modal h3{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:5px;}
+  .modal p{color:var(--muted);font-size:13px;margin-bottom:18px;line-height:1.6;}
+  .share-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+  .share-opt{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:13px 14px;cursor:pointer;transition:all .18s;text-align:left;}
+  .share-opt:hover{border-color:rgba(251,199,1,.25);background:rgba(251,199,1,.05);}
+  .s-icon{width:38px;height:38px;background:rgba(251,199,1,.1);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+  .s-text strong{display:block;font-size:13px;color:var(--white);font-weight:600;margin-bottom:1px;}
+  .s-text span{font-size:11px;color:var(--muted);}
+  .modal-close{width:100%;background:transparent;border:1px solid rgba(255,255,255,.12);color:var(--muted);padding:9px;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .18s;}
+  .modal-close:hover{border-color:rgba(255,255,255,.25);color:var(--white);}
+  ::-webkit-scrollbar{width:3px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:2px;}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="logo">
+    <div class="logo-icon">Eâ</div>
+    <div class="logo-text">estate autopilots<span>Phase 1 — Research Bot</span></div>
+  </div>
+  <div class="hdr-r">
+    <span class="prog-txt" id="progTxt">0 / 30</span>
+    <div class="badge">Deep Research</div>
+  </div>
+</header>
+<div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+
+<div class="main">
+  <!-- WELCOME -->
+  <div class="welcome" id="welcome">
+    <div class="w-icon">🔍</div>
+    <h1>Phase 1<br><span>Deep Research Bot</span></h1>
+    <p>Answer each question thoroughly. The bot guides your team through all 5 research areas and generates a complete strategic document at the end.</p>
+    <div class="chips">
+      <div class="chip"><div class="chip-dot"></div>Project Research</div>
+      <div class="chip"><div class="chip-dot"></div>Location Research</div>
+      <div class="chip"><div class="chip-dot"></div>Competitor Research</div>
+      <div class="chip"><div class="chip-dot"></div>Buyer Persona</div>
+      <div class="chip"><div class="chip-dot"></div>Past Ads Review</div>
+    </div>
+    <button class="start-btn" onclick="startChat()">Start Research →</button>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat hidden" id="chat">
+    <div class="msgs" id="msgs"></div>
+    <div class="inp-area" id="inpArea">
+      <div class="inp-row">
+        <textarea id="userInput" placeholder="Type your answer…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#021f2d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="inp-hint">Enter to send · Shift+Enter for new line</div>
+    </div>
+  </div>
+
+  <!-- REPORT -->
+  <div class="report hidden" id="report">
+    <div class="rep-top">
+      <div class="rep-check">✓</div>
+      <h2>Research Complete</h2>
+      <p>Phase 1 document ready — use in strategy build</p>
+    </div>
+    <div class="rep-actions">
+      <button class="btn-g" id="copyBtn" onclick="copyReport()"><span>📋</span> Copy Report</button>
+      <button class="btn-g" onclick="downloadReport()"><span>⬇</span> Download .txt</button>
+      <button class="btn-o" onclick="openModal()"><span>🔗</span> Share</button>
+      <button class="btn-o" onclick="resetBot()"><span>↺</span> New Project</button>
+    </div>
+    <div class="gen-wrap" id="genWrap"><div class="spinner"></div><p>AI is building your strategic analysis…</p></div>
+    <div id="aiBox"></div>
+    <div class="rep-body" id="repBody"></div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div class="overlay" id="shareModal" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <h3>Share Research Report</h3>
+    <p>Choose how you want to share this Phase 1 report with your team.</p>
+    <div class="share-opts">
+      <div class="share-opt" onclick="shareWA()">
+        <div class="s-icon">💬</div>
+        <div class="s-text"><strong>WhatsApp</strong><span>Send report summary as a message</span></div>
+      </div>
+      <div class="share-opt" onclick="shareEmail()">
+        <div class="s-icon">📧</div>
+        <div class="s-text"><strong>Email</strong><span>Open in your email client</span></div>
+      </div>
+      <div class="share-opt" onclick="downloadReport();closeModal()">
+        <div class="s-icon">📄</div>
+        <div class="s-text"><strong>Download .txt</strong><span>Save and share manually</span></div>
+      </div>
+      <div class="share-opt" onclick="copyReport();closeModal()">
+        <div class="s-icon">📋</div>
+        <div class="s-text"><strong>Copy to Clipboard</strong><span>Paste into Notion, Drive, or CRM</span></div>
+      </div>
+    </div>
+    <button class="modal-close" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+const QS = [
+  {type:'section',label:'PROJECT RESEARCH'},
+  {id:'developer_project',key:'Developer & Project Name',q:"Let's begin.\n\n**What is the developer's name and the project name?**",tip:"Example: Developer — Paranjape Schemes | Project — Forest Trails"},
+  {id:'location',key:'Project Location',q:"**What is the exact location of the project?**\n(Area, city, pin code if known)",tip:"Be specific — include micro-market name: Wakad, Baner, Hadapsar, etc."},
+  {id:'project_type',key:'Project Type',q:"**What type of project is this?**",qr:['Residential Apartments','Plotting / NA Plots','Villa / Bungalow','Row Houses / Villas','Commercial','Mixed Use']},
+  {id:'segment',key:'Pricing Segment',q:"**What is the pricing segment?**",qr:['Affordable','Mid-Premium','Luxury','Ultra-Luxury']},
+  {id:'config_price',key:'Configurations & Pricing',q:"**Configurations and price range?**\n\nExample: 2 BHK (650 sqft) at ₹48–55L, 3 BHK (950 sqft) at ₹72L",tip:"Mention all unit types, carpet areas, price per sq ft if available"},
+  {id:'units_timeline',key:'Total Units & Possession Timeline',q:"**How many total units?** And what is the possession / completion timeline?"},
+  {id:'sales_status',key:'Current Sales Status',q:"**Current sales status?** How many units are sold/booked? Any prior marketing done?",tip:"If fresh launch, say 'zero sales, no prior marketing'"},
+  {id:'usps',key:'Project USPs',q:"**What are the top USPs of this project?**\n\nCover these angles:\n• Interior features (flooring, fittings, layout)\n• Amenities (clubhouse, pool, gym, landscaping)\n• Exterior / architecture\n• Developer legacy\n• Any special offer or scheme",tip:"Specific beats generic — 'Italian marble in all BHKs' beats 'premium interiors'"},
+  {id:'why_buying',key:'Why Buyers Are Choosing This Project',q:"**Why are current buyers choosing this project?**\n\nIf any bookings happened — what reason did those buyers give?"},
+  {id:'negatives',key:'Project Weaknesses & Objections',q:"**What are the weak points or common buyer objections?**\n\nExamples: price too high, unknown location, far possession, no RERA yet",tip:"Being honest here helps us build better counter-messaging"},
+  {id:'offer',key:'Current Offer / Scheme',q:"**Any special offer or scheme** running right now?\n\nExamples: gold coin on booking, 10:90 plan, free parking, GST waiver",tip:"Indian buyers respond strongly to offers — even small ones shift conversions"},
+  {id:'authority',key:'Developer Authority Level',q:"**Developer's market authority level?**",qr:['Unknown Developer (zero trust, first project)','Local Authority (known in city, limited past projects)','National Brand (established trust, recognized name)']},
+
+  {type:'section',label:'LOCATION RESEARCH'},
+  {id:'loc_usp',key:'Location #1 USP',q:"**What is the #1 most impressive thing about this location?**\n\nWhat do people in the city already know or say about this area?"},
+  {id:'hotspots',key:'Location Hotspots & Connectivity',q:"**List key hotspots near the project** (within 3–5 km):\n\n• IT parks / offices\n• Schools / colleges\n• Hospitals\n• Malls / markets\n• Metro / highway access\n• Upcoming infra",tip:"'Near Hinjewadi IT Park — 2 km' is stronger than 'close to offices'"},
+  {id:'infra',key:'Upcoming Infrastructure',q:"**Any upcoming infrastructure** that could boost value or buyer interest?\n\nExamples: metro, ring road, airport, IT SEZ, smart city project"},
+  {id:'appreciation',key:'Price Appreciation Trend',q:"**Price appreciation in this micro-market** over last 1–2 years? Future outlook?\n\nIf unsure, say 'will research separately'"},
+  {id:'buyer_origin',key:'Buyer Demographics & Origin',q:"**Where do most buyers in this location come from?**\n\n• Which pin codes / areas?\n• Primary occupation (IT, business, NRI, etc.)?\n• End-users or investors?\n• Any farmhouse / weekend home demand?",tip:"This directly shapes Meta and Google targeting"},
+  {id:'competition_level',key:'Market Competition Level',q:"**How competitive is this micro-market right now?**",qr:['High Competition (many similar projects, same buyer pool)','Medium Competition (a few comparable options)','Low Competition (first or only project in this area)']},
+  {id:'hoardings',key:'Hoarding & Outdoor Landscape',q:"**What hoardings or outdoor ads have you seen in this micro-market?**\n\nWhat messaging are competitors using? Any planned hoardings by this developer?"},
+
+  {type:'section',label:'COMPETITOR RESEARCH'},
+  {id:'competitors',key:'Top Competitors',q:"**List the top 3–5 competing projects** in the same micro-market.\n\nFor each: project name, developer, price range, configuration, what they're marketing heavily"},
+  {id:'comp_strengths',key:'Competitor Strengths',q:"**What are buyers saying positively** about competitor projects?\n\n(Check Google reviews, 99acres, MagicBricks, or share what you know from market)"},
+  {id:'comp_weaknesses',key:'Competitor Weaknesses',q:"**What are the complaints or weaknesses** of competitor projects?\n\nThis is our gap to own."},
+  {id:'comp_ads',key:'Competitor Ad Strategy',q:"**Checked Meta Ads Library for competitors?** What kind of ads are they running — videos, images, offers, hooks?\n\nIf not yet, say 'will research separately'",tip:"Go to: facebook.com/ads/library → search competitor project name"},
+
+  {type:'section',label:'BUYER PERSONA'},
+  {id:'persona',key:'Primary Buyer Persona',q:"**Who is the primary target buyer?**",qr:['Young IT Professional (25–35)','Family Upgrader (35–45)','Pure Investor / ROI Buyer','NRI Buyer','Retired / Senior Buyer','Business Owner','Farmhouse / Weekend Home Seeker']},
+  {id:'buyer_intent',key:'Buyer Intent Type',q:"**Primary buyer intent?**",qr:['End-User (own stay / family use)','Pure Investor (buy → hold → sell)','End-User Upgrade (flat → independent home / land)','Farmhouse End-User (weekend / retirement escape)','Farmhouse Investor (rental / resort / commercial use)']},
+  {id:'buyer_income',key:'Buyer Financial Profile',q:"**Estimated income range or financial profile?**\n\nExamples:\n• Monthly salary ₹80K–₹1.5L (IT professional)\n• Business owner ₹50L+ annual\n• NRI with USD income\n\nAlso — home loan buyer or self-funded?"},
+  {id:'buyer_dream',key:'Buyer Dream Outcome',q:"**What is the dream outcome this buyer is seeking?**\n\nWhat does buying here mean to them emotionally?\n\nExamples: first home after years of renting, ROI in 5 years, safe environment for children, personal status upgrade, peaceful escape"},
+  {id:'buyer_fear',key:'Buyer Fears & Hesitations',q:"**Biggest fears or hesitations** before making a decision?\n\nExamples: developer won't deliver on time, price might fall, hidden charges, location won't develop, EMI too heavy"},
+  {id:'buyer_language',key:'Buyer Language & Key Questions',q:"**How does this buyer talk and think?** What exact words or questions do they ask on calls or site visits?",tip:"Examples: 'Kitna EMI padega?', 'RERA hai?', 'Possession kab hai?', 'Resale kaisi rahegi?' — their language = our copy"},
+
+  {type:'section',label:'PAST ADS REVIEW'},
+  {id:'past_ads',key:'Previous Advertising History',q:"**Any paid advertising done for this project before?**",qr:['Yes — Meta / Facebook / Instagram Ads','Yes — Google Ads','Yes — Both Meta + Google','No — Fresh launch, no ads done yet']},
+  {id:'past_worked',key:'What Worked in Previous Ads',q:"**What worked well in previous ads?** (If ads were run)\n\n• Best persona?\n• Best hook or angle?\n• Video vs image — which won?\n• CPL achieved?\n\nIf no prior ads — type N/A"},
+  {id:'past_failed',key:'What Failed in Previous Ads',q:"**What flopped or wasted budget?**\n\nAny bad creatives, hooks, or targeting? Lead quality complaints from sales team?\n\nIf no prior ads — type N/A"},
+  {id:'assets',key:'Existing Creative Assets',q:"**What assets does the project already have?**\n\n• Logo / brand identity\n• Brochure / floor plans\n• Walkthrough video\n• Site / construction photos\n• Sample flat ready\n• Social media handles\n• Landing page / website"},
+  {id:'notes',key:'Additional Notes',q:"**Any final context, special instructions, or important notes?**\n\nThis is your open field — share anything that doesn't fit the questions above.",tip:"Budget constraints, sensitive info, client preferences, strategic priorities, etc."}
+];
+
+const chatQ = QS.filter(q=>!q.type);
+let qi=0,answers={},busy=false;
+
+function fmt(t){return t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function scrollBot(){const m=document.getElementById('msgs');setTimeout(()=>m.scrollTo({top:m.scrollHeight,behavior:'smooth'}),80);}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+
+function updateProg(){
+  const total=chatQ.length,done=Object.keys(answers).length;
+  document.getElementById('progFill').style.width=Math.round(done/total*100)+'%';
+  document.getElementById('progTxt').textContent=done+' / '+total;
+}
+
+function addSecDiv(label){
+  const m=document.getElementById('msgs'),el=document.createElement('div');
+  el.className='sec-div';
+  el.innerHTML=`<div class="sec-line"></div><div class="sec-lbl">${label}</div><div class="sec-line"></div>`;
+  m.appendChild(el);
+}
+
+function addBot(text,tip,qr){
+  const m=document.getElementById('msgs'),el=document.createElement('div');
+  el.className='bot-msg';
+  const tipHtml=tip?`<div class="tip-box">💡 ${esc(tip)}</div>`:'';
+  const qrHtml=qr&&qr.length?`<div class="qrs">${qr.map(r=>`<button class="qr" onclick="pickQR(this,'${esc(r)}')">${esc(r)}</button>`).join('')}</div>`:'';
+  el.innerHTML=`<div class="bot-av">Eâ</div><div class="bot-bub">${fmt(text)}${tipHtml}${qrHtml}</div>`;
+  m.appendChild(el);scrollBot();
+}
+
+function addUser(text){
+  const m=document.getElementById('msgs'),el=document.createElement('div');
+  el.className='user-msg';
+  el.innerHTML=`<div class="user-bub">${esc(text)}</div>`;
+  m.appendChild(el);scrollBot();
+}
+
+function showTyping(){
+  const m=document.getElementById('msgs'),el=document.createElement('div');
+  el.className='bot-msg';el.id='typing';
+  el.innerHTML=`<div class="bot-av">Eâ</div><div class="typing-dots"><span></span><span></span><span></span></div>`;
+  m.appendChild(el);scrollBot();
+}
+
+function hideTyping(){const e=document.getElementById('typing');if(e)e.remove();}
+
+function pickQR(btn,val){
+  btn.closest('.bot-bub').querySelectorAll('.qr').forEach(b=>b.disabled=true);
+  document.getElementById('userInput').value=val;
+  sendMsg();
+}
+
+function startChat(){
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('chat').classList.remove('hidden');
+  qi=0;answers={};updateProg();
+  // Show first section header
+  const first=chatQ[0];
+  const fi=QS.findIndex(x=>x.id===first.id);
+  if(fi>0&&QS[fi-1].type==='section') addSecDiv(QS[fi-1].label);
+  showTyping();
+  setTimeout(()=>{hideTyping();addBot(first.q,first.tip||null,first.qr||[]);},700);
+}
+
+function sendMsg(){
+  const inp=document.getElementById('userInput');
+  const text=inp.value.trim();
+  if(!text||busy)return;
+  addUser(text);
+  inp.value='';inp.style.height='auto';
+  const q=chatQ[qi];
+  if(q){answers[q.key]=text;qi++;updateProg();}
+  busy=true;
+  document.getElementById('sendBtn').disabled=true;
+  setTimeout(()=>{busy=false;document.getElementById('sendBtn').disabled=false;nextQ();},480);
+}
+
+function nextQ(){
+  if(qi>=chatQ.length){finishChat();return;}
+  const q=chatQ[qi];
+  const fi=QS.findIndex(x=>x.id===q.id);
+  if(fi>0&&QS[fi-1].type==='section') addSecDiv(QS[fi-1].label);
+  showTyping();
+  setTimeout(()=>{hideTyping();addBot(q.q,q.tip||null,q.qr||[]);},680);
+}
+
+function finishChat(){
+  showTyping();
+  setTimeout(()=>{
+    hideTyping();
+    addBot("✅ **All done! Great work.**\n\nGenerating your complete Phase 1 research document now…");
+    document.getElementById('inpArea').classList.add('hidden');
+    setTimeout(()=>buildReport(),1500);
+  },700);
+}
+
+// ── SEGMENT GUIDANCE ──
+function segGuide(seg,type){
+  const s=(seg||'').toLowerCase(),t=(type||'').toLowerCase();
+  if(s.includes('affordable'))return"TONE: Reassuring, honest, simple. Lead with stability & safety first — then excitement. Use EMI + RERA + family security messaging. Real families, everyday routines. Never luxury visuals or aspirational language.";
+  if(s.includes('mid-premium')){
+    if(t.includes('villa')||t.includes('bungalow'))return"TONE: Emotional but grounded. Warm. Show daily life transformation — morning routines, family moments. Justify price with experience improvement. Never ultra-luxury tone or celebrity aspiration.";
+    if(t.includes('plot'))return"TONE: Balance emotion + rationality. Position plot as a logical life upgrade — bigger space, freedom to design. Normalize distance as peace trade-off. Never investor language for end-users.";
+    return"TONE: Aspirational but grounded. Confident, warm. Balance emotion + logic. Family having breakfast, couple working from home, parents relaxing in balcony. Should feel like a realistic upgrade, not a dream sequence.";
+  }
+  if(s.includes('luxury')){
+    if(t.includes('villa'))return"TONE: Understated, elegant, confident silence. Privacy-obsessed, status-secure buyer. Focus on separation, control, rarity. Empty frames, architecture as art, slow pacing. Never family crowd shots or emotional exaggeration.";
+    if(t.includes('plot'))return"TONE: Reserved, confident, almost indifferent. Exclusivity through access, not price. Focus on who this is NOT for. Never discounts or mass appeal.";
+    return"TONE: Reserved, elegant, confident. Speak less, imply more. Lifestyle reels, drone shots, founder-led stories. CTAs: 'Request a private viewing', 'Enquire for access'. Never discounts, mass appeal, or over-explaining features.";
+  }
+  if(s.includes('ultra'))return"TONE: Minimal, powerful silence. Anti-marketing energy. Rarity and exclusion. Invitation-only CTAs: 'By private invitation', 'Limited access enquiry'. Never urgency, price justification, or emotional storytelling.";
+  return"";
+}
+
+// ── AUTHORITY GUIDANCE ──
+function authGuide(auth){
+  const a=(auth||'').toLowerCase();
+  if(a.includes('unknown'))return"STRATEGY: Replace brand trust with project trust. Lead with RERA compliance, transparent communication, construction progress, clear documentation. No founder stories or vision statements.";
+  if(a.includes('local'))return"STRATEGY: Borrow credibility. Use location reputation, lifestyle portrayal, construction quality cues. Past delivery mentioned — light and factual. Don't make big brand claims.";
+  if(a.includes('national'))return"STRATEGY: Leverage brand quietly. Let brand frame the project. Use it to reduce explanation and shorten the decision cycle. Avoid loud self-promotion.";
+  return"";
+}
+
+// ── COMPETITION GUIDANCE ──
+function compGuide(comp){
+  const c=(comp||'').toLowerCase();
+  if(c.includes('high'))return"STRATEGY: Never claim superiority. Create contrast through specificity. Highlight 1-2 specific differentiators. Anchor in facts, not adjectives. The more crowded the market, the quieter and sharper the message must be.";
+  if(c.includes('low'))return"STRATEGY: Educate first. Shape perception early. Explain the opportunity. Frame why this matters now. Build aspiration gradually.";
+  if(c.includes('medium'))return"STRATEGY: Position clearly. Own one primary angle (location / layout / lifestyle). Support with 1-2 proofs. Balance emotion + logic.";
+  return"";
+}
+
+// ── BUYER INTENT GUIDANCE ──
+function intentGuide(intent){
+  const i=(intent||'').toLowerCase();
+  if(i.includes('pure investor'))return"BUYER: Emotionally detached, ROI-focused. Use numbers, logic, timelines. Talk about infrastructure development, past price growth, future demand. Visuals: maps, location pins, infrastructure overlays. Never dream-home visuals.";
+  if(i.includes('farmhouse end'))return"BUYER: Emotionally driven, wants escape and identity. Distance is a FEATURE. Sell emotion first — peace, privacy, personal retreat. Visuals: greenery, open skies, slow calm visuals. Never hard selling or EMI talk.";
+  if(i.includes('farmhouse investor'))return"BUYER: Business-minded, yield-focused. Talk weekend rental demand, tourism trends, use-case flexibility. Visuals: large plots, accessibility, infrastructure. Never emotional retreat storytelling.";
+  if(i.includes('upgrade'))return"BUYER: Lives in flat, wants land & independence. Position plot as logical life upgrade. Emphasize bigger space, freedom to design, long-term family use. Normalize distance as peace trade-off.";
+  return"BUYER: End-user — family-centric, lifestyle-driven. Focus on daily life improvement, community, convenience.";
+}
+
+async function buildReport(){
+  document.getElementById('chat').classList.add('hidden');
+  document.getElementById('report').classList.remove('hidden');
+  document.getElementById('genWrap').classList.add('show');
+
+  const ansText=Object.entries(answers).map(([k,v])=>`${k}:\n${v}`).join('\n\n---\n\n');
+  const seg=answers['Pricing Segment']||'';
+  const type=answers['Project Type']||'';
+  const auth=answers['Developer Authority Level']||'';
+  const comp=answers['Market Competition Level']||'';
+  const intent=answers['Buyer Intent Type']||'';
+
+  const prompt=`You are a senior real estate marketing strategist at Estate Autopilots — a real estate project sell-out agency in India.
+
+Based on the Phase 1 research inputs below, generate a complete, sharp, actionable Phase 1 Deep Research Report.
+
+RESEARCH INPUTS:
+${ansText}
+
+---
+STRATEGIC CONTEXT (apply this to tailor all recommendations):
+
+SEGMENT: ${seg} | PROJECT TYPE: ${type}
+${segGuide(seg,type)}
+
+DEVELOPER AUTHORITY: ${auth}
+${authGuide(auth)}
+
+MARKET COMPETITION: ${comp}
+${compGuide(comp)}
+
+BUYER INTENT: ${intent}
+${intentGuide(intent)}
+---
+
+Generate the report with these 7 sections:
+
+1. PROJECT SNAPSHOT
+   3-4 lines. Key facts only.
+
+2. TOP 3 STRONGEST USPs (ranked by market impact)
+   For each: USP name → why it matters to this specific buyer → one-line ad angle.
+
+3. BUYER PERSONA PROFILE
+   Name the persona type. Demographics, psychographics, dream outcome, top 3 fears, the exact emotional language they use when talking about property.
+
+4. LOCATION INTELLIGENCE
+   Top 3 location strengths. Key hotspots to highlight in ads. Appreciation narrative (1-2 lines).
+
+5. COMPETITIVE POSITIONING
+   Where this project wins vs competitors. One gap to own. Two things to never claim or say.
+
+6. AD STRATEGY RECOMMENDATIONS
+   • Segment-appropriate tone and visual direction (based on the context above)
+   • Top 3 hook angles to test first
+   • Which buyer intent to lead with in ads
+   • What messaging to strictly avoid
+
+7. RECOMMENDED POSITIONING STATEMENT
+   1-2 lines. Specific. No generic adjectives. No 'luxury living' or 'premium lifestyle'.
+
+Be direct, specific, and actionable. Use exact data from the inputs. No fluff. No padding.`;
+
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})
+    });
+    const data=await res.json();
+    const aiText=data.content?.find(b=>b.type==='text')?.text||'';
+    document.getElementById('genWrap').classList.remove('show');
+    if(aiText){
+      document.getElementById('aiBox').innerHTML=`<div class="ai-box"><div class="ai-lbl">✦ AI Strategic Analysis</div><div class="ai-txt" id="aiTxt">${esc(aiText)}</div></div>`;
+    }
+  }catch(e){
+    document.getElementById('genWrap').classList.remove('show');
+  }
+  renderRaw();
+}
+
+function renderRaw(){
+  const secs={
+    'PROJECT RESEARCH':['Developer & Project Name','Project Location','Project Type','Pricing Segment','Configurations & Pricing','Total Units & Possession Timeline','Current Sales Status','Project USPs','Why Buyers Are Choosing This Project','Project Weaknesses & Objections','Current Offer / Scheme','Developer Authority Level'],
+    'LOCATION RESEARCH':['Location #1 USP','Location Hotspots & Connectivity','Upcoming Infrastructure','Price Appreciation Trend','Buyer Demographics & Origin','Market Competition Level','Hoarding & Outdoor Landscape'],
+    'COMPETITOR RESEARCH':['Top Competitors','Competitor Strengths','Competitor Weaknesses','Competitor Ad Strategy'],
+    'BUYER PERSONA':['Primary Buyer Persona','Buyer Intent Type','Buyer Financial Profile','Buyer Dream Outcome','Buyer Fears & Hesitations','Buyer Language & Key Questions'],
+    'PAST ADS REVIEW':['Previous Advertising History','What Worked in Previous Ads','What Failed in Previous Ads','Existing Creative Assets','Additional Notes']
+  };
+  let html='';
+  for(const[sec,keys]of Object.entries(secs)){
+    const fields=keys.filter(k=>answers[k]).map(k=>`<div class="rep-field"><div class="rep-lbl">${k}</div><div class="rep-val">${esc(answers[k])}</div></div>`).join('');
+    if(fields)html+=`<div class="rep-sec"><div class="rep-sec-t">📁 ${sec}</div>${fields}</div>`;
+  }
+  document.getElementById('repBody').innerHTML=html;
+}
+
+function getReportTxt(){
+  const proj=answers['Developer & Project Name']||'Project';
+  let t=`ESTATE AUTOPILOTS — PHASE 1 DEEP RESEARCH REPORT\nProject: ${proj}\nGenerated: ${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}\n${'='.repeat(52)}\n\n`;
+  const aiEl=document.getElementById('aiTxt');
+  if(aiEl){t+='AI STRATEGIC ANALYSIS\n'+'-'.repeat(30)+'\n'+aiEl.textContent+'\n\n'+'='.repeat(52)+'\n\n';}
+  const secs={
+    'PROJECT RESEARCH':['Developer & Project Name','Project Location','Project Type','Pricing Segment','Configurations & Pricing','Total Units & Possession Timeline','Current Sales Status','Project USPs','Why Buyers Are Choosing This Project','Project Weaknesses & Objections','Current Offer / Scheme','Developer Authority Level'],
+    'LOCATION RESEARCH':['Location #1 USP','Location Hotspots & Connectivity','Upcoming Infrastructure','Price Appreciation Trend','Buyer Demographics & Origin','Market Competition Level','Hoarding & Outdoor Landscape'],
+    'COMPETITOR RESEARCH':['Top Competitors','Competitor Strengths','Competitor Weaknesses','Competitor Ad Strategy'],
+    'BUYER PERSONA':['Primary Buyer Persona','Buyer Intent Type','Buyer Financial Profile','Buyer Dream Outcome','Buyer Fears & Hesitations','Buyer Language & Key Questions'],
+    'PAST ADS REVIEW':['Previous Advertising History','What Worked in Previous Ads','What Failed in Previous Ads','Existing Creative Assets','Additional Notes']
+  };
+  for(const[sec,keys]of Object.entries(secs)){
+    t+=`\n${sec}\n${'-'.repeat(30)}\n`;
+    for(const k of keys){if(answers[k])t+=`\n${k}:\n${answers[k]}\n`;}
+    t+='\n';
+  }
+  return t;
+}
+
+function copyReport(){
+  navigator.clipboard.writeText(getReportTxt()).then(()=>{
+    const btn=document.getElementById('copyBtn');
+    btn.innerHTML='<span>✅</span> Copied!';
+    setTimeout(()=>{btn.innerHTML='<span>📋</span> Copy Report';},2200);
+  });
+}
+
+function downloadReport(){
+  const proj=(answers['Developer & Project Name']||'project').replace(/\s+/g,'_').replace(/[^a-zA-Z0-9_]/g,'');
+  const blob=new Blob([getReportTxt()],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`EA_Phase1_${proj}.txt`;
+  a.click();
+}
+
+function shareWA(){
+  const proj=answers['Developer & Project Name']||'Project';
+  const loc=answers['Project Location']||'';
+  const seg=answers['Pricing Segment']||'';
+  const usp=(answers['Project USPs']||'').substring(0,300);
+  const msg=`*Estate Autopilots — Phase 1 Research*\n\n*Project:* ${proj}\n*Location:* ${loc}\n*Segment:* ${seg}\n\n*Key USPs:*\n${usp}...\n\n_Full report available on request._`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank');
+  closeModal();
+}
+
+function shareEmail(){
+  const proj=answers['Developer & Project Name']||'Project';
+  const subj=`EA Phase 1 Research — ${proj}`;
+  const body=getReportTxt().substring(0,2000)+'\n\n[Full report truncated — see attachment]';
+  window.open(`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`,'_blank');
+  closeModal();
+}
+
+function openModal(){document.getElementById('shareModal').classList.add('show');}
+function closeModal(){document.getElementById('shareModal').classList.remove('show');}
+function handleOverlayClick(e){if(e.target===document.getElementById('shareModal'))closeModal();}
+
+function resetBot(){
+  qi=0;answers={};
+  document.getElementById('msgs').innerHTML='';
+  document.getElementById('repBody').innerHTML='';
+  document.getElementById('aiBox').innerHTML='';
+  document.getElementById('report').classList.add('hidden');
+  document.getElementById('inpArea').classList.remove('hidden');
+  document.getElementById('progFill').style.width='0%';
+  document.getElementById('progTxt').textContent='0 / 30';
+  document.getElementById('welcome').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
